@@ -33,3 +33,6 @@ Restored the orbit and original topic colors, added keyboard-accessible topic co
 
 ## Repository consolidation
 The active project uses one frontend, one Python package and the build and scheduling scripts under scripts/. The original baseline is available in Git. All 22 backend tests, strict types, five-file Biome check, Edge reader tests and Windows packaging passed. The packaged reader opened cached evidence in 2.95 seconds. Next run .\scripts\build.ps1 from a fresh checkout. Remaining priorities include startup speed and wider evaluation of changes to developing stories.
+
+## 2.1 selection and recovery
+28 tests passed. Fixed false merges caused by template text, repeated-title evidence, date parsing and losing a fuller edition during a partial outage. See methodology.md for the live replay and controlled comparison. Next check the reader and staged Windows build.

@@ -78,3 +78,18 @@ class Storage(unittest.TestCase):
 
     def test_unknown_link(self):
         self.assertFalse(self.api.original('file:///not-an-article'))
+
+    def test_partial_outage_preserves_larger_same_day_edition(self):
+        second = dict(self.a, title="Delta raises rates", id="two", url="https://example.org/two")
+        self.collect.return_value = ([self.a,second], [])
+        initial = self.api.refresh()['edition']
+        self.assertEqual(len(initial['stories']), 2)
+        self.collect.return_value = ([self.a], [dict(status='HTTP 429', count=0)])
+        state = self.api.refresh()
+        self.assertEqual(state['edition'], initial)
+        self.assertIn('Partial',state['message'])
+
+    def test_refetch_does_not_change_edition_time(self):
+        initial = self.api.refresh()['edition']
+        self.a['fetched'] = '2026-12-18T22:00:00Z'
+        self.assertEqual(self.api.refresh()['edition'],initial)

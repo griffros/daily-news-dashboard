@@ -149,9 +149,9 @@ def stamp(raw):
 
 def classify(title, default):
     for topic, words in [
-        ("Security", r"cybersecurity|breach|malware|ransomware|vulnerability|hackers?|phishing"),
-        ("AI", r"ai|llms?|openai|anthropic|chatgpt|artificial intelligence|machine learning"),
-        ("Money", r"mortgages?|401k|retirement|credit cards?|student loans?|savings"),
+        ("Security", r"cybersecurity|security incident|data leak|breaches|breach|malware|ransomware|vulnerabilit(?:y|ies)|hackers?|phishing"),
+        ("AI", r"ai|llms?|openai|anthropic|chatgpt|grok|chatbots?|artificial intelligence|machine learning"),
+        ("Money", r"mortgages?|401k|retirement|credit cards?|student loans?|savings (?:rates?|accounts?|bonds?)"),
         ("Economy", r"gdp|inflation|consumer prices|unemployment|monetary policy"),
         ("Business", r"merger|acquisition|shares|earnings|stocks?|revenue|ipo"),
     ]:
@@ -176,7 +176,7 @@ def parse(data, spec, fetched):
         if not title or len(title) > 500 or re.search(
                 r"^(?:sponsored|paid content|advertisement)\b", title, re.I):
             continue
-        text = clean(item.findtext("{*}description"))
+        text = clean(item.findtext("{*}description") or item.findtext("{*}summary"))
         if spec["allowed"] != "excerpt" or len(text) > 1400 or text.casefold() == title.casefold():
             text = ""
         uid = (item.findtext("guid") or "").strip() or url
@@ -189,8 +189,8 @@ def parse(data, spec, fetched):
             id=hashlib.sha256((spec["id"] + ":" + uid).encode()).hexdigest(),
             title=title, text=text, source=spec["name"], url=url, kind=kind,
             topic=classify(title, spec["topic"]), quality=spec["quality"], ai=spec["ai"],
-            published=stamp(item.findtext("pubDate") or item.findtext("{*}date")),
-            updated=stamp(item.findtext("{*}updated")), fetched=fetched))
+            published=stamp(item.findtext("{*}pubDate") or item.findtext("{*}published") or item.findtext("{*}date")),
+            updated=stamp(item.findtext("{*}updated") or item.findtext("{*}modified")), fetched=fetched))
     return articles
 
 
