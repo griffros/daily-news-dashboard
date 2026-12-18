@@ -60,7 +60,10 @@ const assert = require("node:assert/strict");
     );
     assert.equal(await page.evaluate(() => window.scrollY), y);
     await click("Read story");
+    await page.getByText("Compare publisher excerpts").click();
+    await page.getByText("The next vote is scheduled for June.").waitFor();
     await click("Save");
+    await click("Useful");
     await click("Follow Economy");
     await click("Mark unread");
     await click("Report duplicate");
@@ -71,6 +74,7 @@ const assert = require("node:assert/strict");
     await click("Saved");
     await page.getByText(/Central bank holds/).click();
     await page.getByText("Undo report").waitFor();
+    await page.getByText("✓ Useful").waitFor();
     await page.getByText("Unfollow Economy").waitFor();
     assert(await page.locator("html.dark").count());
     await page.waitForFunction(
@@ -92,6 +96,8 @@ const assert = require("node:assert/strict");
     await page.getByText(/Central bank holds/).waitFor();
     await click("Archive");
     await page.getByLabel("Edition", { exact: true }).waitFor();
+    await click("Source health");
+    await page.getByText(/1 marked useful/).waitFor();
     assert.deepEqual(errors, []);
     console.log("Reader checks passed");
   } finally {
