@@ -105,6 +105,9 @@ else
     { once: true },
   );
 
+function focusBack(node: HTMLButtonElement | null) {
+  node?.focus({ preventScroll: true });
+}
 function App({ api, initial }: { api: Bridge; initial: State }) {
   const [state, set] = useState(initial),
     [page, pageTo] = useState<Page>("Today"),
@@ -116,7 +119,6 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
     [unread, only] = useState(false);
   const [past, archive] = useState<State | null>(null);
   const search = useRef<HTMLInputElement>(null),
-    back = useRef<HTMLButtonElement>(null),
     pos = useRef(0),
     focus = useRef<HTMLElement | null>(null);
   const { settings: p, usage } = state;
@@ -166,7 +168,6 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
   useLayoutEffect(() => {
     if (active) {
       window.scrollTo(0, 0);
-      back.current?.focus();
     } else {
       window.scrollTo(0, pos.current);
       const restored = Array.from(
@@ -342,7 +343,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
       <Suspense fallback={<p aria-live="polite">Opening story…</p>}>
         <ReaderFrame>
           <Button
-            ref={back}
+            ref={focusBack}
             variant="ghost"
             onClick={() => {
               open(null);

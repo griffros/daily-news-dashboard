@@ -34,3 +34,7 @@ venv/
 .cache/
 .pytest_cache/
 Daily_News_V2_Codex_Prompt.txt
+
+# Local rollback copies and Windows shortcuts
+/local-archive/
+*.lnk

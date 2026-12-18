@@ -1,7 +1,7 @@
 param([ValidateSet('Status','Install','Remove')][string]$Action='Status', [switch]$Afternoon)
 $ErrorActionPreference='Stop'
 $name='Daily News Dashboard V2 - Morning Edition'
-$exe=Join-Path $PSScriptRoot 'dist\Daily News Dashboard V2\Daily News Dashboard V2.exe'
+$exe=Join-Path (Split-Path $PSScriptRoot) 'dist\Daily News Dashboard V2\Daily News Dashboard V2.exe'
 $existing=Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
 if ($Action -eq 'Status') {
     if ($existing) { $existing | Get-ScheduledTaskInfo } else { Write-Output 'V2 task is not installed.' }
