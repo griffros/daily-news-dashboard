@@ -1,0 +1,14 @@
+# Daily News Dashboard V2
+
+## Baseline · bf2958a
+The August 30 local edition contains two headlines on the same incident. V1 uses exact URL and sorted title matching, category quotas, RSS excerpts and canned explanations. Its webview launches a built React bundle and its scheduled command writes JSON. There is no API requirement. Keep these paths intact.
+
+## Plan and checks
+Use the existing dedicated feature branch with isolated edition/ backend, frontend/reader entry and build outputs. Retain shadcn, pywebview and the frontend lock. Confirmed clean upstream, one worktree and no tracked workflow. The signed-in Desktop client handles authenticated sync.
+
+- Render the typed contract with synthetic data only in a development preview. Test keyboard, scrolling, small screens and theme.
+- Verify live evidence through collection, SQLite and the reader. Simulate outages, concurrent writers and repeat imports.
+- Check ranking and provider limits on labeled examples. Review real attribution and record limitations.
+- Build and launch on Windows. Verify a clean remote checkout and request owner review.
+
+Next command from frontend: pnpm exec tsc --noEmit -p tsconfig.reader.json
