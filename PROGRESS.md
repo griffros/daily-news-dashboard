@@ -18,3 +18,6 @@ Strict types, Biome error checks and both Vite builds passed. Edge exercised the
 
 ## First live edition
 Ars returned 20 items, 8 selected and 12 in Explore. The WebView2 smoke test matched the rendered headline to SQLite and opened its evidence in 4.17 seconds including startup, above target. Provider tests use mocks only. Next expand the registry and test failure recovery with py -m unittest discover -s tests.
+
+## Coverage and recovery
+Seven feeds supplied 170 items. Eight selected, 56 overflow, 106 filtered or consolidated. Reviewed headline and excerpt attribution on the selected set. All 22 backend tests passed, including lock contention, rollback, offline restart and repeat import. Next run ./build_v2.ps1 and smoke-test the packaged reader.
