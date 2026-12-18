@@ -39,3 +39,6 @@ The active project uses one frontend, one Python package and the build and sched
 
 ## 2.1 reader
 Local check script passed backend, lint, types, both builds and Edge. Concurrent frontend rebuilding during packaging changed asset hashes. Replaced the review bundle with the verified production assets and added a hash check. Windows smoke passed in 3.59 s, still over target. Next use scripts/check.ps1 before packaging with scripts/build.ps1 -Review.
+
+## Review handoff
+Local documentation links checked. Review questions, AI disclosure, issues and a manual week-long reading checklist are in docs/review.md and docs/review-checklist.md. Next open the 2.1 review build and record feedback before owner approval.
