@@ -12,3 +12,6 @@ Use the existing dedicated feature branch with isolated edition/ backend, fronte
 - Build and launch on Windows. Verify a clean remote checkout and request owner review.
 
 Next command from frontend: pnpm exec tsc --noEmit -p tsconfig.reader.json
+
+## Reader
+Strict types, Biome error checks and both Vite builds passed. Edge exercised the labeled demo at three widths, keyboard search, save, follow, feedback and theme after reload. Next run py -m unittest discover -s tests and verify a real feed in WebView2.
