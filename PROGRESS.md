@@ -24,3 +24,6 @@ Seven feeds supplied 170 items. Eight selected, 56 overflow, 106 filtered or con
 
 ## Archive search and accessibility
 FTS5 with fallback and imported-date lookup passed in the 22-test suite. Verified scroll and keyboard restoration, filtered search and dark mode with Edge. The initial packaged smoke test passed at 2.70 seconds. Next rebuild via ./build_v2.ps1 and verify from a clean checkout.
+
+## Windows release candidate
+Final build passed 22 tests and strict types. Packaged WebView2 opened cached live data and evidence in 3.78 s in a path with spaces. Headless refresh exited 0. Scheduling was syntax-checked only. No V1 changes, task installation, paid calls or public publishing. Next verify a fresh feature branch checkout with ./build_v2.ps1 and open a review PR. Remaining work includes improving startup time and broader update detection.
