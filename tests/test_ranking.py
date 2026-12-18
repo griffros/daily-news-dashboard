@@ -29,6 +29,23 @@ def article(i, title, **overrides):
 
 
 class RankingTests(unittest.TestCase):
+    def test_boilerplate_stress(self):
+        from evaluate import evaluate
+        result = evaluate()
+        self.assertEqual((result["events"], result["false_merges"], result["missed"]), (60, 0, 0))
+
+    def test_headline_repeat_cannot_hide_valid_excerpt(self):
+        links = article(0, EVENT[0], quality=99, text=EVENT[0] + ". [...]")
+        evidence = article(1, EVENT[0], quality=75, text="Members voted unanimously. [...]")
+        today, _ = rank([links, evidence], [], {}, NOW)
+        self.assertEqual(today[0]["source"], evidence["source"])
+        self.assertEqual(today[0]["text"], "Members voted unanimously.")
+        self.assertEqual(len(today[0]["evidence"]), 2)
+
+    def test_separate_reporting_years(self):
+        rows = [article(y, f"Acme publishes annual revenue for {y}") for y in (2025,2026)]
+        self.assertEqual(len(rank(rows, [], {}, NOW)[0]), 2)
+
     def test_labeled_groups(self):
         items = [article(i, t) for i, t in enumerate(EVENT + DISTINCT)]
         selected, rest = rank(items, [], {}, NOW)

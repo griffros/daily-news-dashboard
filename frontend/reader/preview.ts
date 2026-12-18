@@ -9,13 +9,13 @@ const stories: Story[] = [
   [
     "AI",
     "A smaller language model can run on a laptop",
-    "Researchers published the model weights and a benchmark for six languages.",
+    "Researchers released a laptop-sized language model with benchmarks for six languages.",
     "Science Weekly",
   ],
   [
     "Technology",
     "New battery design cuts charging time in half",
-    "The team tested a prototype over 500 cycles in a lab.",
+    "Engineers tested the new battery over 500 charging cycles.",
     "The Dispatch",
   ],
   [
@@ -65,11 +65,22 @@ const stories: Story[] = [
   };
   return {
     ...article,
-    evidence: [article],
+    evidence:
+      i === 0
+        ? [
+            article,
+            {
+              ...article,
+              id: "secondary",
+              source: "Economic Review",
+              text: "The next vote is scheduled for June.",
+            },
+          ]
+        : [article],
     change: i === 4 ? "Five routes have reopened." : "",
     score: 72,
     reason: "Preview",
-    origins: 1,
+    origins: i === 0 ? 2 : 1,
   };
 });
 const state: State = JSON.parse(localStorage.getItem("demo") || "null") ?? {
@@ -86,6 +97,7 @@ const state: State = JSON.parse(localStorage.getItem("demo") || "null") ?? {
     dark: false,
     target: 8,
     followed: [],
+    useful: [],
     less: [],
     duplicates: [],
     disabled: [],

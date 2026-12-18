@@ -18,7 +18,9 @@ def main():
     cli.add_argument('--dry-run', action='store_true')
     cli.add_argument('--smoke', type=Path, help='Isolated desktop check folder')
     args = cli.parse_args()
-    folder = args.smoke or Path(os.environ.get('LOCALAPPDATA', Path.home()))/'DailyNewsDashboardV2'
+    review = Path(sys.executable).stem == 'Daily Intelligence 2.1 Review'
+    profile = 'DailyIntelligenceReview21' if review else 'DailyNewsDashboardV2'
+    folder = args.smoke or Path(os.environ.get('LOCALAPPDATA', Path.home()))/profile
     folder.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, handlers=[
         RotatingFileHandler(folder/'edition.log', maxBytes=128000, backupCount=3)])
@@ -38,7 +40,8 @@ def main():
     if not index.is_file():
         raise FileNotFoundError('Build the V2 reader first')
     api = Bridge(folder)
-    window = webview.create_window('Daily News Dashboard V2', index.as_uri(), js_api=api,
+    title = 'Daily Intelligence 2.1 Review' if review else 'Daily News Dashboard V2'
+    window = webview.create_window(title, index.as_uri(), js_api=api,
                                    width=1440, height=900, min_size=(480,500), background_color='#faf9f5')
 
     def check():

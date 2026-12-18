@@ -33,6 +33,14 @@ class SourceTest(unittest.TestCase):
             with patch.object(sources.socket, "getaddrinfo", return_value=[(0,0,0,0,(bad,443))]):
                 self.assertFalse(sources.safe_url("https://example.org/x"))
 
+    def test_context_and_namespaced_dates(self):
+        self.assertEqual(sources.classify("Chatbot lawsuit over lost savings", "Business"), "AI")
+        self.assertEqual(sources.classify("Banks raise savings rates", "Business"), "Money")
+        self.assertEqual(sources.classify("Insurer confirms security incident", "Business"), "Security")
+        feed = FEED.replace(b'<rss>', b'<rss xmlns="urn:example">').replace(
+            b'<title>Results', b'<published>2026-12-10T17:00:00-05:00</published><title>Results')
+        self.assertEqual(sources.parse(feed, self.source, "")[0]['published'], "2026-12-10T22:00:00+00:00")
+
     def test_redirect(self):
         with patch.object(sources, "PublicConnection") as conn:
             response = conn.return_value.getresponse.return_value

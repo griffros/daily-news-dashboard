@@ -1,7 +1,7 @@
 {
   "name": "daily-intelligence-frontend",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite build --mode fixture && vite preview --mode fixture --host 127.0.0.1 --open /?demo",

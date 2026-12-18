@@ -67,7 +67,16 @@ const toggle = (a: string[], v: string) =>
   a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
 const demo = import.meta.env.MODE === "fixture" && location.search === "?demo";
 function overview(s: Story) {
-  return s.title.replace(/([^.!?])$/, "$1.");
+  const sentence = new Intl.Segmenter("en", { granularity: "sentence" })
+    .segment(s.text)
+    .containing(0)
+    ?.segment.trim();
+  return sentence &&
+    sentence.length <= 155 &&
+    /[.!?]$/.test(sentence) &&
+    !/^(the team|it|they|this|he|she|those|the new)\b/i.test(sentence)
+    ? sentence
+    : s.title.replace(/([^.!?])$/, "$1.");
 }
 const root = createRoot(document.getElementById("root")!);
 const startup = (message: string) =>
@@ -122,6 +131,9 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
     pos = useRef(0),
     focus = useRef<HTMLElement | null>(null);
   const { settings: p, usage } = state;
+  const useful = p.useful ?? [];
+  const writes = useRef(Promise.resolve());
+  const pending = useRef(initial.settings);
   const ed = page === "Archive" && past ? past.edition : state.edition;
   const [matches, results] = useState<Story[]>([]);
   useEffect(() => {
@@ -152,7 +164,14 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
     loading(true);
     say("");
     try {
-      set(await api.refresh());
+      const refreshed = await api.refresh();
+      await writes.current;
+      set((current) => ({
+        ...refreshed,
+        settings: current.settings,
+        read: current.read,
+        saved: current.saved,
+      }));
     } catch {
       say("Refresh failed. Your last edition is still available.");
     } finally {
@@ -209,15 +228,32 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
   function configure(delta: Partial<Settings>) {
-    api
-      .configure({ ...p, ...delta })
-      .then(set)
-      .catch(catchError);
+    const prefs = { ...pending.current, ...delta };
+    pending.current = prefs;
+    set((current) => ({ ...current, settings: prefs }));
+    writes.current = writes.current
+      .then(async () => {
+        const next = await api.configure(prefs);
+        set((current) => ({ ...current, usage: next.usage }));
+      })
+      .catch(async () => {
+        catchError();
+        if (pending.current === prefs) {
+          const restored = await api.state().catch(() => null);
+          if (restored && pending.current === prefs) {
+            pending.current = restored.settings;
+            set(restored);
+          }
+        }
+      });
   }
   function mark(s: Story, key: "saved" | "read") {
-    api
-      .mark(s.id, key, key === "saved" ? !saved(s) : !read(s), s.day || ed.day)
-      .then(set)
+    const value = key === "saved" ? !saved(s) : !read(s);
+    writes.current = writes.current
+      .then(() => api.mark(s.id, key, value, s.day || ed.day))
+      .then((next) =>
+        set((current) => ({ ...current, read: next.read, saved: next.saved })),
+      )
       .catch(catchError);
   }
   function show(s: Story) {
@@ -378,6 +414,20 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
               s.text ||
               "No excerpt available. Read the original at the publisher."}
           </p>
+          {s.evidence.slice(1).some((a) => a.text && a.text !== s.text) && (
+            <details className="compare">
+              <summary>Compare publisher excerpts</summary>
+              {s.evidence
+                .slice(1)
+                .filter((a) => a.text && a.text !== s.text)
+                .map((a) => (
+                  <blockquote key={a.id}>
+                    <b>{a.source}</b>
+                    <p>{a.text}</p>
+                  </blockquote>
+                ))}
+            </details>
+          )}
           <h3>Sources</h3>
           {s.evidence.map((a) => (
             <div key={a.id} className="evidence">
@@ -405,6 +455,13 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
             </div>
           ))}
           <div className="tools">
+            <Button
+              variant="outline"
+              aria-pressed={useful.includes(s.id)}
+              onClick={() => configure({ useful: toggle(useful, s.id) })}
+            >
+              {useful.includes(s.id) ? "✓ Useful" : "Useful"}
+            </Button>
             <Button variant="outline" onClick={() => mark(s, "read")}>
               <Check />
               {read(s) ? "Mark unread" : "Mark read"}
@@ -478,7 +535,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
         ))}
         <Button
           variant="outline"
-          onClick={() => configure({ less: [], duplicates: [] })}
+          onClick={() => configure({ less: [], duplicates: [], useful: [] })}
         >
           Reset story feedback
         </Button>
@@ -632,6 +689,17 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
                 </small>
               </p>
             ))}
+            <h3>Reading feedback</h3>
+            <p>
+              {stories.filter((s) => read(s)).length} of {stories.length}{" "}
+              stories read ·{" "}
+              {stories.filter((s) => useful.includes(s.id)).length} marked
+              useful
+            </p>
+            <small>
+              Useful records your assessment locally. Only follows, topic
+              weights, Show less and duplicate reports affect ranking.
+            </small>
             <h3>Selection notes</h3>
             {all.map((s) => (
               <p key={s.id}>
@@ -648,12 +716,13 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
             <div className="mast">
               <h1>Morning edition</h1>
               <small>
-                {stories.length} stories &nbsp; / &nbsp; {time(ed.created)}
+                {stories.filter((s) => !read(s)).length} of {stories.length}{" "}
+                unread &nbsp; / &nbsp; {time(ed.created)}
               </small>
             </div>
-            {stories.length > 4 && (
+            {stories.length > 1 && (
               <div className="overview">
-                {stories.slice(4, 6).map((s) => (
+                {stories.slice(1, 3).map((s) => (
                   <button
                     type="button"
                     key={s.id}
@@ -662,7 +731,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
                     data-control="overview"
                     onClick={() => show(s)}
                   >
-                    {overview(s)}
+                    <strong>{s.topic}</strong> {overview(s)}
                   </button>
                 ))}
               </div>

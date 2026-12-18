@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import provider, ranking, sources
 
-DEFAULT = dict(dark=False, target=8, followed=[], less=[], duplicates=[], disabled=[],
+DEFAULT = dict(dark=False, target=8, followed=[], less=[], useful=[], duplicates=[], disabled=[],
                weights={}, ai=False, budget=1, model="gpt-5-nano")
 SCHEMA = """
 BEGIN IMMEDIATE;
@@ -67,7 +67,10 @@ def save(db, edition):
     def signature(ed):
         return json.dumps(ed, sort_keys=True, default=str)
     def content(ed):
-        return signature({k: v for k, v in ed.items() if k != 'created' and k != 'day'})
+        # Re-fetching identical evidence and aging a score are not new editorial content.
+        return [[(s['id'], s['change'], s.get('brief'), s.get('citations'),
+                  [{k: v for k, v in a.items() if k != 'fetched'} for a in s['evidence']])
+                 for s in ed[section]] for section in ('stories', 'explore')]
     if old['created'] and content(old) == content(edition):
         return
     db.execute('INSERT OR REPLACE INTO editions VALUES(?,?,?)', (day, edition['created'], signature(edition)))
@@ -112,9 +115,13 @@ def refresh(folder):
                 message = ('No new qualifying stories.' if items else 'Feeds unavailable or disabled.')
                 record(db, False, message + ' Your last edition is unchanged.', health)
                 return 'empty'
+            failed = sum(h['status'] not in ('OK', 'Cached') for h in health)
+            current = load(db, day)
+            if failed and len(stories) < len(current['stories']):
+                record(db, False, 'Partial coverage. Keeping the more complete edition from today.', health)
+                return 'partial'
             stories = provider.enrich(folder, stories, settings(db))
             save(db, dict(day=day, created=now.isoformat(timespec='seconds'), stories=stories, explore=explore))
-            failed = sum(h['status'] not in ('OK', 'Cached') for h in health)
             record(db, True, f'Partial coverage · {failed} unavailable. See Source health.' if failed else '', health)
             return 'ok'
         except Exception as error:
@@ -161,7 +168,7 @@ class Bridge:
             index = db.execute("SELECT 1 FROM sqlite_master WHERE name='search'").fetchone()
             if index:
                 expression = ' AND '.join('"' + word + '"*' for word in terms)
-                rows = db.execute('SELECT day,story FROM search WHERE search MATCH ? ORDER BY substr(day,-10) DESC LIMIT 100',
+                rows = db.execute('SELECT day,story FROM search WHERE search MATCH ? ORDER BY substr(day,-10) DESC',
                                   (expression,))
             else:
                 rows = [(day, s['id']) for day, raw in db.execute('SELECT day,payload FROM editions')
@@ -174,6 +181,8 @@ class Bridge:
                     cache[day] = {s['id']: s for s in ed['stories']}
                 if uid in cache[day]:
                     found.append(dict(cache[day][uid], day=day))
+                    if len(found) == 100:
+                        break
             return found
 
     def configure(self, prefs):

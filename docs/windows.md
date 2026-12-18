@@ -69,3 +69,9 @@ build/checks/node_modules/.bin/biome.cmd lint frontend/reader/main.tsx frontend/
 Select this repository in GitHub Desktop, choose **Fetch origin**, select **main** and use **Pull origin** if offered. Review each milestone in **History**. Preserve local edits before changing branches. To recover code, right-click a known-good commit and choose **Create branch from commit**, give it a new name and rebuild there. Develop on a topic branch and merge after owner approval.
 
 Code rollback does not restore SQLite. Before upgrading, close V2 and wait for any scheduled refresh to finish. Copy the entire `%LOCALAPPDATA%\DailyNewsDashboardV2` folder to private backup storage, including SQLite sidecars and the spending ledger. To recover, stop the app, retain the current folder separately and restore the matching backup with its compatible code version. Keep paid processing off after a rollback until spending is reconciled. A newer schema cannot be opened by this build. Never commit this folder or real briefs.
+
+## 2.1 side-by-side review
+
+Use `.\scripts\build.ps1 -Review` to create **dist → Daily Intelligence 2.1 Review → Daily Intelligence 2.1 Review.exe**. Keep that name because it selects the isolated profile at `%LOCALAPPDATA%\DailyIntelligenceReview21`. Your current shortcut and scheduled tasks keep their existing targets.
+
+After installing the browser tools above and building once, run `.\scripts\check.ps1 -Python .\.venv\Scripts\python.exe` for local verification. It runs backend tests, frontend lint and strict type checks, fixture and production builds and the browser interaction suite. No hosted runners are required.

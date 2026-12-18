@@ -29,6 +29,7 @@ export type Settings = {
   dark: boolean;
   target: number;
   followed: string[];
+  useful: string[];
   less: string[];
   duplicates: string[];
   disabled: string[];

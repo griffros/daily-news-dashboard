@@ -81,6 +81,9 @@ def _match(a, b):
     if bool(FORECAST.search(a["title"])) != bool(FORECAST.search(b["title"])):
         return False
     x, y = _terms(a["title"]), _terms(b["title"])
+    years = [set(re.findall(r"\b20\d{2}\b", item["title"])) for item in (a,b)]
+    if all(years) and years[0].isdisjoint(years[1]):
+        return False
     if x & PERIODS and y & PERIODS and not x & y & PERIODS:
         return False
     if x & ACTIONS and y & ACTIONS and not x & y & ACTIONS:
@@ -88,16 +91,19 @@ def _match(a, b):
     if a["title"].casefold() == b["title"].casefold():
         return True
     ta, tb = _terms(a["text"][:500]), _terms(b["text"][:500])
-    if min(len(ta), len(tb)) >= 14 and _cos(ta, tb) >= .92:
-        return True
     common = x & y
-    if len(common) < 3 or not common - ACTIONS:
-        return False
     # Reject different named subjects when only the generic action and object match.
     def names(title):
         return _terms(" ".join(re.findall(r"\b[A-Z][\w-]+", title))) - ACTIONS
     left, right = names(a["title"]), names(b["title"])
     if left - y and right - x and (not left & right or "buy" in common):
+        return False
+    # Repeated publisher footers can dominate a short description.
+    if not common - ACTIONS:
+        return False
+    if min(len(ta), len(tb)) >= 14 and _cos(ta, tb) >= .92 and (left & right or len(common) >= 3):
+        return True
+    if len(common) < 3:
         return False
     figures = set(NUMBERS.findall(a["title"])) & set(NUMBERS.findall(b["title"]))
     score = _cos(x, y) + .10 * bool(common & ACTIONS) + .08 * bool(figures)
@@ -164,12 +170,21 @@ def _score(item, origins, age, change, settings):
     return sum(inputs.values()), " · ".join(f"{k} {v}" for k, v in inputs.items())
 
 
+def _prepare(article):
+    text = re.sub(r"\s*\[(?:\.{3}|…)\]\s*$", "", article["text"]).strip()
+    def words(value):
+        return re.findall(r"\w+", value.casefold())
+    if words(text) == words(article["title"]):
+        text = ""
+    return dict(article, text=text)
+
+
 def rank(articles, previous, settings, now):
     """Return a small edition plus overflow links without changing any inputs."""
     groups, seen = [], set()
     recent = [s for s in previous if s.get("evidence") and _date(s.get("published"))
               and (now - _date(s["published"])).days <= 8]
-    for item in sorted(articles, key=lambda a: (
+    for item in sorted(map(_prepare, articles), key=lambda a: (
             bool(_date(a["published"])), bool(a["text"]), a.get("quality", 70),
             a.get("updated") or a["published"], len(a["title"]), a["id"]
     ), reverse=True):
@@ -209,8 +224,6 @@ def rank(articles, previous, settings, now):
             score -= 30
             reason += " · feedback −30"
         story = {k: lead[k] for k in ("title", "text", "source", "topic", "published", "kind")}
-        if story["text"].strip().casefold().rstrip(".") == story["title"].strip().casefold().rstrip("."):
-            story["text"] = ""
         story.update(id=identifier, change=change, score=score, reason=reason,
                      origins=origins, evidence=group, updated=lead.get("updated", ""))
         if stamp and story["text"].strip() and score >= 45:
@@ -222,7 +235,10 @@ def rank(articles, previous, settings, now):
     target = max(6, min(10, int(settings.get("target", 8))))
     while candidates and len(selected) < target:
         def priority(s):
-            return s["score"] - 4 * topics[s["topic"]] - 5 * outlets[s["source"]], s["id"]
+            # A third entry must justify displacing first coverage of another subject.
+            repeats = topics[s["topic"]]
+            return (s["score"] - 4 * repeats - 6 * max(0, repeats-1)
+                    - 5 * outlets[s["source"]], s["id"])
         best = max(candidates, key=priority)
         candidates.remove(best)
         selected.append(best)

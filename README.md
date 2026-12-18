@@ -8,6 +8,12 @@
 
 [Windows setup](docs/windows.md) · [Dark reader](docs/reader.png) · [Architecture](docs/architecture.md) · [Ranking and evaluation](docs/methodology.md) · [Changelog](CHANGELOG.md)
 
+## 2.1 review build
+
+[Review guide and AI disclosure](docs/review.md) · [Findings and remaining work](docs/review-checklist.md)
+
+Use `.\scripts\build.ps1 -Review` for a separate executable and local database. The reader now compares available publisher excerpts, records optional usefulness feedback and protects a complete morning edition during partial outages.
+
 ## Why I built it
 
 I wanted to spend five to ten minutes catching up on the news before starting my day. My first dashboard could put the same event in front of me twice when a second publisher used a different headline. It also filled category quotas even on quiet days.
@@ -56,7 +62,7 @@ Open **dist → Daily News Dashboard V2 → Daily News Dashboard V2.exe**. Keep 
 
 ## Evidence and limitations
 
-- **Live collection** · A December 18 check returned 170 feed items, eight selected stories and 56 Explore entries. The other 106 were filtered or consolidated. Counts vary with publication times.
+- **Live collection** · A December 18 check returned 170 feed items, eight selected stories and 57 Explore entries. The other 105 were filtered or consolidated. Counts vary with publication times.
 - **Grouping** · Nine labeled examples produced seven events, with all three duplicate pairs grouped and all 33 distinct pairs separated. This small test set cannot establish accuracy on arbitrary news.
 - **Reliability** · The Python suite covers offline restart, simultaneous refreshes, rollback, malformed feeds, attribution and mocked API failures. Browser checks cover keyboard navigation, themes, topic filters and saved state.
 

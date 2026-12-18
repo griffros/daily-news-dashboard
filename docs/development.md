@@ -33,3 +33,12 @@ Restored the orbit and original topic colors, added keyboard-accessible topic co
 
 ## Repository consolidation
 The active project uses one frontend, one Python package and the build and scheduling scripts under scripts/. The original baseline is available in Git. All 22 backend tests, strict types, five-file Biome check, Edge reader tests and Windows packaging passed. The packaged reader opened cached evidence in 2.95 seconds. Next run .\scripts\build.ps1 from a fresh checkout. Remaining priorities include startup speed and wider evaluation of changes to developing stories.
+
+## 2.1 selection and recovery
+28 tests passed. Fixed false merges caused by template text, repeated-title evidence, date parsing and losing a fuller edition during a partial outage. See methodology.md for the live replay and controlled comparison. Next check the reader and staged Windows build.
+
+## 2.1 reader
+Local check script passed backend, lint, types, both builds and Edge. Concurrent frontend rebuilding during packaging changed asset hashes. Replaced the review bundle with the verified production assets and added a hash check. Windows smoke passed in 3.59 s, still over target. Next use scripts/check.ps1 before packaging with scripts/build.ps1 -Review.
+
+## Review handoff
+Local documentation links checked. Review questions, AI disclosure, issues and a manual week-long reading checklist are in docs/review.md and docs/review-checklist.md. Next open the 2.1 review build and record feedback before owner approval.
