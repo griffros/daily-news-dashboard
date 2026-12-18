@@ -35,11 +35,24 @@ const assert = require("node:assert/strict");
       );
     }
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator(".brand").hover();
+    assert.equal(
+      await page
+        .locator(".brand-orbit")
+        .evaluate((el) => getComputedStyle(el).transform),
+      "none",
+    );
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await click("Security");
+    await page.getByText(/Hospitals move/).waitFor();
+    await click("Today");
     await page.mouse.move(400, 450);
     await page.mouse.wheel(0, 450);
     await page.waitForFunction(() => window.scrollY > 0);
     const y = await page.evaluate(() => window.scrollY);
     await click("Read story");
+    await page.getByRole("article").waitFor();
     await page.keyboard.press("Escape");
     assert.equal(
       await page.evaluate(() => document.activeElement.textContent.trim()),
@@ -52,6 +65,7 @@ const assert = require("node:assert/strict");
     await click("Mark unread");
     await click("Report duplicate");
     await click("Toggle theme");
+    await page.getByRole("article").waitFor();
     await page.keyboard.press("Escape");
     await page.reload();
     await click("Saved");
@@ -71,7 +85,8 @@ const assert = require("node:assert/strict");
     await page.keyboard.type("solar");
     await page.getByText(/Local hiring/).waitFor({ state: "hidden" });
     await page.getByText(/second life/).waitFor();
-    await page.getByLabel("Topic", { exact: true }).selectOption("AI");
+    await page.getByRole("combobox", { name: "Topic", exact: true }).click();
+    await page.getByRole("option", { name: "AI", exact: true }).click();
     await page.getByText("No matching stories").waitFor();
     await click("Following");
     await page.getByText(/Central bank holds/).waitFor();

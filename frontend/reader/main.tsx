@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 import { createRoot } from "react-dom/client";
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { motion } from "motion/react";
+import { Fragment, useState, useEffect, useRef, useLayoutEffect } from "react";
+import { lazy, Suspense } from "react";
+const ReaderFrame = lazy(() => import("./ReaderFrame"));
 import {
   Sunrise,
   Newspaper,
@@ -28,6 +29,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import type { Bridge, State, Story, Settings } from "./schema";
 import "./reader.css";
+import "./identity.css";
+import { Brand, topics, Topic, TopicNav, Choice } from "./Identity";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
 
 const menu = {
   Today: Newspaper,
@@ -39,7 +48,7 @@ const menu = {
   Settings: Settings2,
 };
 type Page = keyof typeof menu;
-const topics = ["AI", "Technology", "Economy", "Business", "Security", "Money"];
+
 const date = (iso: string) =>
   iso
     ? new Date(iso.length === 10 ? iso + "T12:00" : iso).toLocaleDateString(
@@ -58,19 +67,14 @@ const toggle = (a: string[], v: string) =>
   a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
 const demo = import.meta.env.MODE === "fixture" && location.search === "?demo";
 function overview(s: Story) {
-  const first = Array.from(
-    new Intl.Segmenter("en", { granularity: "sentence" }).segment(s.text),
-  )[0]?.segment.trim();
-  return first && first.length <= 220 && /[.!?]$/.test(first)
-    ? first
-    : s.title.replace(/([^.!?])$/, "$1.");
+  return s.title.replace(/([^.!?])$/, "$1.");
 }
 const root = createRoot(document.getElementById("root")!);
 const startup = (message: string) =>
   root.render(
     <main aria-live="polite">
       <Sunrise />
-      <h2>Daily News Dashboard</h2>
+      <h2>Daily Intelligence</h2>
       {message}
     </main>,
   );
@@ -80,7 +84,9 @@ async function start(api: Bridge) {
     const initial = await api.state();
     root.render(
       <>
-        <App api={api} initial={initial} />
+        <TooltipProvider delay={400}>
+          <App api={api} initial={initial} />
+        </TooltipProvider>
       </>,
     );
   } catch {
@@ -221,15 +227,24 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
   }
   function save(s: Story) {
     return (
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={saved(s) ? "Unsave" : "Save"}
-        aria-pressed={saved(s)}
-        onClick={() => mark(s, "saved")}
-      >
-        <Bookmark fill={saved(s) ? "currentColor" : "none"} />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={saved(s) ? "Unsave" : "Save"}
+              aria-pressed={saved(s)}
+              onClick={() => mark(s, "saved")}
+            >
+              <Bookmark fill={saved(s) ? "currentColor" : "none"} />
+            </Button>
+          }
+        />
+        <TooltipContent>
+          {saved(s) ? "Remove bookmark" : "Save offline"}
+        </TooltipContent>
+      </Tooltip>
     );
   }
   function meta(s: Story) {
@@ -260,7 +275,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
           {!lead && <span>{String(i + 1).padStart(2, "0")}</span>}
           {s.day && date(s.day.replace("V1-", ""))}{" "}
           {s.change ? "Update  /  " : ""}
-          {s.topic}
+          <Topic name={s.topic} />
           {save(s)}
         </div>
         <h2>
@@ -294,7 +309,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
       : page === "Following"
         ? all.filter((s) => p.followed.includes(s.topic))
         : page === "Explore"
-          ? q
+          ? q || topic
             ? all
             : explore
           : page === "Archive" && q.trim() && api.search
@@ -324,104 +339,103 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
   }
   function reader(s: Story) {
     return (
-      <motion.article
-        initial={
-          matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? false
-            : { opacity: 0.4 }
-        }
-        animate={{ opacity: 1 }}
-      >
-        <Button
-          ref={back}
-          variant="ghost"
-          onClick={() => {
-            open(null);
-            say("");
-          }}
-        >
-          <ArrowLeft />
-          Back to {page}
-        </Button>
-        <div className="eyebrow">
-          {s.topic} &nbsp; / &nbsp; {s.kind}
-          {save(s)}
-        </div>
-        <h1>{s.title}</h1>
-        {meta(s)}
-        {s.change && (
+      <Suspense fallback={<p aria-live="polite">Opening story…</p>}>
+        <ReaderFrame>
+          <Button
+            ref={back}
+            variant="ghost"
+            onClick={() => {
+              open(null);
+              say("");
+            }}
+          >
+            <ArrowLeft />
+            Back to {page}
+          </Button>
+          <div className="eyebrow">
+            <Topic name={s.topic} /> {s.kind}
+            {save(s)}
+          </div>
+          <h1>{s.title}</h1>
+          {meta(s)}
+          {s.change && (
+            <p>
+              <b>What changed</b> {s.change}
+            </p>
+          )}
+          <h3>
+            {s.brief
+              ? "AI-selected excerpts"
+              : s.kind === "Imported"
+                ? "Historical summary"
+                : s.text
+                  ? "Excerpt from " + s.source
+                  : "Link only"}
+          </h3>
           <p>
-            <b>What changed</b> {s.change}
+            {s.brief ||
+              s.text ||
+              "No excerpt available. Read the original at the publisher."}
           </p>
-        )}
-        <h3>
-          {s.brief
-            ? "AI-selected excerpts"
-            : s.kind === "Imported"
-              ? "Historical summary"
-              : s.text
-                ? "Excerpt from " + s.source
-                : "Link only"}
-        </h3>
-        <p>
-          {s.brief ||
-            s.text ||
-            "No excerpt available. Read the original at the publisher."}
-        </p>
-        <h3>Sources</h3>
-        {s.evidence.map((a) => (
-          <div key={a.id} className="evidence">
-            <button
-              type="button"
+          <h3>Sources</h3>
+          {s.evidence.map((a) => (
+            <div key={a.id} className="evidence">
+              <button
+                type="button"
+                onClick={() =>
+                  api
+                    .original(a.id)
+                    .then((ok) =>
+                      say(
+                        ok
+                          ? ""
+                          : "Original unavailable. Check your connection.",
+                      ),
+                    )
+                    .catch(catchError)
+                }
+              >
+                {a.source} <ArrowUpRight size={16} /> {a.title}
+              </button>
+              <div className="meta">
+                {a.kind} · {date(a.published)}
+                {s.citations?.includes(a.id) ? " · Cited" : ""}
+              </div>
+            </div>
+          ))}
+          <div className="tools">
+            <Button variant="outline" onClick={() => mark(s, "read")}>
+              <Check />
+              {read(s) ? "Mark unread" : "Mark read"}
+            </Button>
+            <Button
+              variant="outline"
               onClick={() =>
-                api
-                  .original(a.id)
-                  .then((ok) =>
-                    say(
-                      ok ? "" : "Original unavailable. Check your connection.",
-                    ),
-                  )
-                  .catch(catchError)
+                configure({ followed: toggle(p.followed, s.topic) })
               }
             >
-              {a.source} <ArrowUpRight size={16} /> {a.title}
-            </button>
-            <div className="meta">
-              {a.kind} · {date(a.published)}
-              {s.citations?.includes(a.id) ? " · Cited" : ""}
-            </div>
+              <Plus />
+              {p.followed.includes(s.topic) ? "Unfollow" : "Follow"} {s.topic}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => configure({ less: toggle(p.less, s.id) })}
+            >
+              <MinusCircle />
+              {p.less.includes(s.id) ? "Undo show less" : "Show less"}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() =>
+                configure({ duplicates: toggle(p.duplicates, s.id) })
+              }
+            >
+              <Flag />
+              {p.duplicates.includes(s.id) ? "Undo report" : "Report duplicate"}
+            </Button>
           </div>
-        ))}
-        <div className="tools">
-          <Button variant="outline" onClick={() => mark(s, "read")}>
-            <Check />
-            {read(s) ? "Mark unread" : "Mark read"}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => configure({ followed: toggle(p.followed, s.topic) })}
-          >
-            <Plus />
-            {p.followed.includes(s.topic) ? "Unfollow" : "Follow"} {s.topic}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => configure({ less: toggle(p.less, s.id) })}
-          >
-            <MinusCircle />
-            {p.less.includes(s.id) ? "Undo show less" : "Show less"}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() =>
-              configure({ duplicates: toggle(p.duplicates, s.id) })
-            }
-          >
-            <Flag />
-            {p.duplicates.includes(s.id) ? "Undo report" : "Report duplicate"}
-          </Button>
-        </div>
-      </motion.article>
+        </ReaderFrame>
+      </Suspense>
     );
   }
   function preferences() {
@@ -447,17 +461,18 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
             {check(t, p.followed.includes(t), () =>
               configure({ followed: toggle(p.followed, t) }),
             )}
-            <select
-              aria-label={t + " relevance"}
-              value={p.weights[t] ?? 1}
-              onChange={(e) =>
-                configure({ weights: { ...p.weights, [t]: +e.target.value } })
+            <Choice
+              label={t + " relevance"}
+              value={String(p.weights[t] ?? 1)}
+              change={(value) =>
+                configure({ weights: { ...p.weights, [t]: +value } })
               }
-            >
-              <option value={0}>Less</option>
-              <option value={1}>Normal</option>
-              <option value={2}>More</option>
-            </select>
+              items={[
+                ["0", "Less"],
+                ["1", "Normal"],
+                ["2", "More"],
+              ]}
+            />
           </div>
         ))}
         <Button
@@ -519,10 +534,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
   return (
     <>
       <aside>
-        <div className="brand">
-          <Sunrise />
-          <strong>Daily News</strong>
-        </div>
+        <Brand home={() => nav("Today")} />
         <Button
           className="search"
           variant="outline"
@@ -538,16 +550,26 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
         {(Object.keys(menu) as Page[]).map((name) => {
           const I = menu[name];
           return (
-            <Button
-              key={name}
-              aria-label={name}
-              aria-current={name === page ? "page" : undefined}
-              variant="ghost"
-              onClick={() => nav(name)}
-            >
-              <I />
-              <span>{name}</span>
-            </Button>
+            <Fragment key={name}>
+              {name === "Source health" && (
+                <TopicNav
+                  selected={page === "Explore" ? topic : ""}
+                  choose={(name) => {
+                    nav("Explore");
+                    filter(name);
+                  }}
+                />
+              )}
+              <Button
+                aria-label={name}
+                aria-current={name === page ? "page" : undefined}
+                variant="ghost"
+                onClick={() => nav(name)}
+              >
+                <I />
+                <span>{name}</span>
+              </Button>
+            </Fragment>
           );
         })}
       </aside>
@@ -628,21 +650,22 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
                 {stories.length} stories &nbsp; / &nbsp; {time(ed.created)}
               </small>
             </div>
-            <div className="overview">
-              {stories
-                .slice(stories.length > 2 ? 1 : 0, stories.length > 2 ? 3 : 2)
-                .map((s) => (
+            {stories.length > 4 && (
+              <div className="overview">
+                {stories.slice(4, 6).map((s) => (
                   <button
                     type="button"
                     key={s.id}
                     data-story={(s.day ?? "") + s.id}
+                    data-topic={s.topic}
                     data-control="overview"
                     onClick={() => show(s)}
                   >
                     {overview(s)}
                   </button>
                 ))}
-            </div>
+              </div>
+            )}
             <div className="front">
               {row(stories[0], 0, true)}
               <div className="side">
@@ -669,20 +692,18 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
             {page !== "Today" && (
               <div className="tools filters">
                 {page === "Archive" && !q.trim() && (
-                  <select
-                    aria-label="Edition"
+                  <Choice
+                    label="Edition"
                     value={ed.day}
-                    onChange={(e) =>
-                      api.state(e.target.value).then(archive).catch(catchError)
+                    change={(day) =>
+                      api.state(day).then(archive).catch(catchError)
                     }
-                  >
-                    {state.dates.map((d) => (
-                      <option key={d} value={d}>
-                        {date(d.replace("V1-", ""))}
-                        {d.startsWith("V1") ? " · Imported" : ""}
-                      </option>
-                    ))}
-                  </select>
+                    items={state.dates.map((d) => [
+                      d,
+                      date(d.replace("V1-", "")) +
+                        (d.startsWith("V1") ? " · Imported" : ""),
+                    ])}
+                  />
                 )}
                 <Input
                   ref={search}
@@ -695,18 +716,21 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
                   value={q}
                   onChange={(e) => query(e.target.value)}
                 />
-                <select
-                  aria-label="Topic"
+                <Choice
+                  label="Topic"
                   value={topic}
-                  onChange={(e) => filter(e.target.value)}
-                >
-                  <option value="">All topics</option>
-                  {[...new Set([...topics, ...list.map((s) => s.topic)])].map(
-                    (t) => (
-                      <option key={t}>{t}</option>
-                    ),
-                  )}
-                </select>
+                  change={filter}
+                  items={[
+                    ["", "All topics"],
+                    ...[
+                      ...new Set([
+                        ...topics,
+                        ...all.map((s) => s.topic),
+                        ...list.map((s) => s.topic),
+                      ]),
+                    ].map((t) => [t, t]),
+                  ]}
+                />
                 {check("Unread", unread, () => only(!unread))}
               </div>
             )}

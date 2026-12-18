@@ -27,3 +27,6 @@ FTS5 with fallback and imported-date lookup passed in the 22-test suite. Verifie
 
 ## Windows release candidate
 Final build passed 22 tests and strict types. Packaged WebView2 opened cached live data and evidence in 3.78 s in a path with spaces. Headless refresh exited 0. Scheduling was syntax-checked only. No V1 changes, task installation, paid calls or public publishing. Next verify a fresh feature branch checkout with ./build_v2.ps1 and open a review PR. Remaining work includes improving startup time and broader update detection.
+
+## Daily Intelligence design
+Restored the orbit and original topic colors, added keyboard-accessible topic controls, and deferred Motion until the reader opens. Production and fixture builds, strict types, Biome and Edge interaction checks passed at 1440, 1280 and 480 pixels. Next verify the cleaned build and Desktop shortcut.
