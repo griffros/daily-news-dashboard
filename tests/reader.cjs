@@ -35,6 +35,17 @@ const assert = require("node:assert/strict");
       );
     }
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.mouse.move(400, 450);
+    await page.mouse.wheel(0, 450);
+    await page.waitForFunction(() => window.scrollY > 0);
+    const y = await page.evaluate(() => window.scrollY);
+    await click("Read story");
+    await page.keyboard.press("Escape");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.textContent.trim()),
+      "Read story",
+    );
+    assert.equal(await page.evaluate(() => window.scrollY), y);
     await click("Read story");
     await click("Save");
     await click("Follow Economy");
@@ -48,9 +59,17 @@ const assert = require("node:assert/strict");
     await page.getByText("Undo report").waitFor();
     await page.getByText("Unfollow Economy").waitFor();
     assert(await page.locator("html.dark").count());
+    await page.waitForFunction(
+      () => getComputedStyle(document.querySelector("article")).opacity === "1",
+    );
     await page.screenshot({ path: "build/dark.png" });
     await page.keyboard.press("Control+k");
+    await page.waitForFunction(
+      () =>
+        document.activeElement.getAttribute("aria-label") === "Search stories",
+    );
     await page.keyboard.type("solar");
+    await page.getByText(/Local hiring/).waitFor({ state: "hidden" });
     await page.getByText(/second life/).waitFor();
     await page.getByLabel("Topic", { exact: true }).selectOption("AI");
     await page.getByText("No matching stories").waitFor();

@@ -57,6 +57,14 @@ const time = (iso: string) =>
 const toggle = (a: string[], v: string) =>
   a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
 const demo = import.meta.env.MODE === "fixture" && location.search === "?demo";
+function overview(s: Story) {
+  const first = Array.from(
+    new Intl.Segmenter("en", { granularity: "sentence" }).segment(s.text),
+  )[0]?.segment.trim();
+  return first && first.length <= 220 && /[.!?]$/.test(first)
+    ? first
+    : s.title.replace(/([^.!?])$/, "$1.");
+}
 const root = createRoot(document.getElementById("root")!);
 const startup = (message: string) =>
   root.render(
@@ -107,6 +115,25 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
     focus = useRef<HTMLElement | null>(null);
   const { settings: p, usage } = state;
   const ed = page === "Archive" && past ? past.edition : state.edition;
+  const [matches, results] = useState<Story[]>([]);
+  useEffect(() => {
+    if (page !== "Archive" || !q.trim() || !api.search) return;
+    let alive = true;
+    const timer = setTimeout(
+      () =>
+        api
+          .search?.(q.trim())
+          .then((rows) => {
+            if (alive) results(rows);
+          })
+          .catch(catchError),
+      160,
+    );
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [q, page, api]);
   const { stories, explore } = ed;
   const all = [...stories, ...explore];
   const saved = (s: Story) => state.saved.some((x) => x.id === s.id);
@@ -117,8 +144,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
     loading(true);
     say("");
     try {
-      await api.refresh();
-      set(await api.state());
+      set(await api.refresh());
     } catch {
       say("Refresh failed. Your last edition is still available.");
     } finally {
@@ -137,10 +163,19 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
       back.current?.focus();
     } else {
       window.scrollTo(0, pos.current);
-      focus.current?.focus({ preventScroll: true });
+      const restored = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-story]"),
+      ).find(
+        (el) =>
+          el.dataset.story === focus.current?.dataset.story &&
+          el.dataset.control === focus.current?.dataset.control,
+      );
+      restored?.focus({ preventScroll: true });
     }
   }, [active]);
   function nav(next: Page) {
+    if (next === "Archive" && !state.edition.created && state.dates[0])
+      api.state(state.dates[0]).then(archive).catch(catchError);
     pageTo(next);
     open(null);
     pos.current = 0;
@@ -174,7 +209,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
   }
   function mark(s: Story, key: "saved" | "read") {
     api
-      .mark(s.id, key, key === "saved" ? !saved(s) : !read(s), ed.day)
+      .mark(s.id, key, key === "saved" ? !saved(s) : !read(s), s.day || ed.day)
       .then(set)
       .catch(catchError);
   }
@@ -220,22 +255,33 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
   }
   function row(s: Story, i: number, lead = false) {
     return (
-      <section key={s.id} className={lead ? "lead" : "row"}>
+      <section key={(s.day ?? "") + s.id} className={lead ? "lead" : "row"}>
         <div className="eyebrow">
           {!lead && <span>{String(i + 1).padStart(2, "0")}</span>}
+          {s.day && date(s.day.replace("V1-", ""))}{" "}
           {s.change ? "Update  /  " : ""}
           {s.topic}
           {save(s)}
         </div>
         <h2>
-          <button type="button" onClick={() => show(s)}>
+          <button
+            type="button"
+            data-story={(s.day ?? "") + s.id}
+            data-control="title"
+            onClick={() => show(s)}
+          >
             {s.title}
           </button>
         </h2>
         {lead && <p>{s.text}</p>}
         {meta(s)}
         {lead && (
-          <Button className="read" onClick={() => show(s)}>
+          <Button
+            className="read"
+            data-story={(s.day ?? "") + s.id}
+            data-control="read"
+            onClick={() => show(s)}
+          >
             Read story <ArrowRight />
           </Button>
         )}
@@ -251,15 +297,18 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
           ? q
             ? all
             : explore
-          : stories
+          : page === "Archive" && q.trim() && api.search
+            ? matches
+            : stories
   ).filter(
     (s) =>
       (!topic || s.topic === topic) &&
       (!unread || !read(s)) &&
-      [s.title, s.text, s.topic, s.source]
-        .join(" ")
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
+      ((page === "Archive" && !!q.trim() && !!api.search) ||
+        [s.title, s.text, s.topic, s.source]
+          .join(" ")
+          .toLowerCase()
+          .includes(q.trim().toLowerCase())),
   );
   function check(label: string, value: boolean, change: () => void) {
     return (
@@ -429,8 +478,9 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
           ))}
         <h3>Summaries · {usage.provider}</h3>
         <p>
-          Local excerpts are free. OpenAI uses a separate API key and only
-          eligible evidence. The monthly limit applies to this app alone.
+          Local excerpts are free. The bundled feeds do not permit sending
+          content to OpenAI. OpenAI uses a separate API key and only eligible
+          evidence. The monthly limit applies to this app alone.
         </p>
         {check("Allow paid OpenAI requests", p.ai, () =>
           configure({ ai: !p.ai }),
@@ -532,9 +582,11 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
             </Button>
           </div>
         </header>
-        {(notice || state.message) && (
+        {(notice ||
+          state.message ||
+          (state.stale && ed.created && page === "Today")) && (
           <div aria-live="polite" className="notice">
-            {notice || state.message}
+            {notice || state.message || "Showing the last saved edition."}
           </div>
         )}
         {active ? (
@@ -577,11 +629,19 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
               </small>
             </div>
             <div className="overview">
-              {stories.slice(0, 2).map((s) => (
-                <button type="button" key={s.id} onClick={() => show(s)}>
-                  {s.text.split(/(?<=[.!?])\s/)[0]}
-                </button>
-              ))}
+              {stories
+                .slice(stories.length > 2 ? 1 : 0, stories.length > 2 ? 3 : 2)
+                .map((s) => (
+                  <button
+                    type="button"
+                    key={s.id}
+                    data-story={(s.day ?? "") + s.id}
+                    data-control="overview"
+                    onClick={() => show(s)}
+                  >
+                    {overview(s)}
+                  </button>
+                ))}
             </div>
             <div className="front">
               {row(stories[0], 0, true)}
@@ -596,7 +656,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
               return rows.length ? (
                 <div key={title}>
                   <h3>{title}</h3>
-                  {rows.map((s, j) => row(s, j + 4))}
+                  {rows.map((s) => row(s, stories.indexOf(s)))}
                 </div>
               ) : null;
             })}
@@ -608,7 +668,7 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
             </div>
             {page !== "Today" && (
               <div className="tools filters">
-                {page === "Archive" && (
+                {page === "Archive" && !q.trim() && (
                   <select
                     aria-label="Edition"
                     value={ed.day}
@@ -626,7 +686,11 @@ function App({ api, initial }: { api: Bridge; initial: State }) {
                 )}
                 <Input
                   ref={search}
-                  placeholder="Search titles, sources and excerpts"
+                  placeholder={
+                    page === "Archive"
+                      ? "Search across all editions"
+                      : "Search titles, sources and excerpts"
+                  }
                   aria-label="Search stories"
                   value={q}
                   onChange={(e) => query(e.target.value)}

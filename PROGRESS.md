@@ -21,3 +21,6 @@ Ars returned 20 items, 8 selected and 12 in Explore. The WebView2 smoke test mat
 
 ## Coverage and recovery
 Seven feeds supplied 170 items. Eight selected, 56 overflow, 106 filtered or consolidated. Reviewed headline and excerpt attribution on the selected set. All 22 backend tests passed, including lock contention, rollback, offline restart and repeat import. Next run ./build_v2.ps1 and smoke-test the packaged reader.
+
+## Archive search and accessibility
+FTS5 with fallback and imported-date lookup passed in the 22-test suite. Verified scroll and keyboard restoration, filtered search and dark mode with Edge. The initial packaged smoke test passed at 2.70 seconds. Next rebuild via ./build_v2.ps1 and verify from a clean checkout.

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import logging
+import re
 import sqlite3
 import webbrowser
 from contextlib import closing, contextmanager
@@ -151,6 +152,29 @@ class Bridge:
         if result == 'busy':
             state['message'] = 'Another refresh is running.'
         return state
+
+    def search(self, text):
+        terms = re.findall(r'\w+', text[:150])[:12]
+        if not terms:
+            return []
+        with connect(self._folder) as db:
+            index = db.execute("SELECT 1 FROM sqlite_master WHERE name='search'").fetchone()
+            if index:
+                expression = ' AND '.join('"' + word + '"*' for word in terms)
+                rows = db.execute('SELECT day,story FROM search WHERE search MATCH ? ORDER BY substr(day,-10) DESC LIMIT 100',
+                                  (expression,))
+            else:
+                rows = [(day, s['id']) for day, raw in db.execute('SELECT day,payload FROM editions')
+                        for s in json.loads(raw)['stories'] if all(
+                            t.casefold() in (s['title']+' '+s['text']).casefold() for t in terms)]
+            found, cache = [], {}
+            for day, uid in rows:
+                if day not in cache:
+                    ed = load(db, day)
+                    cache[day] = {s['id']: s for s in ed['stories']}
+                if uid in cache[day]:
+                    found.append(dict(cache[day][uid], day=day))
+            return found
 
     def configure(self, prefs):
         if set(prefs) != set(DEFAULT) or type(prefs['ai']) is not bool or prefs['budget'] not in (0,.25,.5,1,2,5):

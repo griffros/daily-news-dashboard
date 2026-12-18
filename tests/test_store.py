@@ -73,6 +73,7 @@ class Storage(unittest.TestCase):
         story = self.api.state('V1-2024-05-07')['edition']['stories'][0]
         self.assertEqual(story['text'], 'Original summary')
         self.assertEqual(story['kind'], 'Imported')
+        self.assertEqual(self.api.search('Original sum')[0]['day'], 'V1-2024-05-07')
         self.assertEqual(json.loads(original.read_text()), raw)
 
     def test_unknown_link(self):

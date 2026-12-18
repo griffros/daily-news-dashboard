@@ -23,6 +23,7 @@ export type Story = Pick<
   evidence: Article[];
   brief?: string;
   citations?: string[];
+  day?: string;
 };
 export type Settings = {
   dark: boolean;
@@ -68,6 +69,7 @@ export type State = {
   usage: { provider: string; spent: number; remaining: number; model: string };
 };
 export interface Bridge {
+  search?(text: string): Promise<Story[]>;
   state(day?: string): Promise<State>;
   refresh(): Promise<State>;
   configure(settings: Settings): Promise<State>;
