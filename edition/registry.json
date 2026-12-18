@@ -1,0 +1,8 @@
+[
+  {
+    "id":"ars", "name":"Ars Technica", "topic":"Technology", "quality":87,
+    "url":"https://feeds.arstechnica.com/arstechnica/index", "domain":"arstechnica.com",
+    "rules":"https://arstechnica.com/uncategorized/2009/01/rss-feeds/",
+    "enabled":true, "kind":"Reporting", "strengths":["Technology","Security","AI"]
+  }
+]

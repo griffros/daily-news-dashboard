@@ -15,3 +15,6 @@ Next command from frontend: pnpm exec tsc --noEmit -p tsconfig.reader.json
 
 ## Reader
 Strict types, Biome error checks and both Vite builds passed. Edge exercised the labeled demo at three widths, keyboard search, save, follow, feedback and theme after reload. Next run py -m unittest discover -s tests and verify a real feed in WebView2.
+
+## First live edition
+Ars returned 20 items, 8 selected and 12 in Explore. The WebView2 smoke test matched the rendered headline to SQLite and opened its evidence in 4.17 seconds including startup, above target. Provider tests use mocks only. Next expand the registry and test failure recovery with py -m unittest discover -s tests.
