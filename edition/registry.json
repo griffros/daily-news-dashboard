@@ -1,0 +1,51 @@
+[
+  {
+    "id":"ars", "name":"Ars Technica", "topic":"Technology", "quality":87,
+    "url":"https://feeds.arstechnica.com/arstechnica/index", "domain":"arstechnica.com",
+    "rules":"https://arstechnica.com/uncategorized/2009/01/rss-feeds/",
+    "enabled":true, "kind":"Reporting", "strengths":["Technology","Security","AI"]
+  },
+  {
+    "id":"mit", "name":"MIT News", "topic":"AI", "quality":90,
+    "url":"https://news.mit.edu/rss/topic/artificial-intelligence2", "domain":"mit.edu",
+    "rules":"https://news.mit.edu/terms-of-use",
+    "enabled":true, "kind":"Institutional research release", "strengths":["AI","Technology"]
+  },
+  {
+    "id":"fed", "name":"Federal Reserve", "topic":"Economy", "quality":98,
+    "url":"https://www.federalreserve.gov/feeds/press_all.xml", "domain":"federalreserve.gov",
+    "rules":"https://www.federalreserve.gov/feeds/feeds.htm", "allowed":"metadata",
+    "enabled":true, "kind":"Official release", "strengths":["Economy","Business"]
+  },
+  {
+    "id":"bis", "name":"Bank for International Settlements", "topic":"Economy", "quality":94,
+    "url":"https://www.bis.org/doclist/bis_fsi_publs.rss", "domain":"bis.org",
+    "rules":"https://www.bis.org/rss",
+    "enabled":true, "kind":"Institutional research", "strengths":["Economy","Business"]
+  },
+  {
+    "id":"cfpb", "name":"Consumer Financial Protection Bureau", "topic":"Money", "quality":96,
+    "url":"https://www.consumerfinance.gov/about-us/newsroom/feed/", "domain":"consumerfinance.gov",
+    "rules":"https://www.consumerfinance.gov/about-us/newsroom/",
+    "enabled":true, "kind":"Official release", "strengths":["Money","Economy"]
+  },
+  {
+    "id":"bc", "name":"BleepingComputer", "topic":"Security", "quality":86,
+    "url":"https://www.bleepingcomputer.com/feed/", "domain":"bleepingcomputer.com",
+    "rules":"https://www.bleepingcomputer.com/terms-of-use/",
+    "enabled":true, "kind":"Reporting", "strengths":["Security"]
+  },
+  {
+    "id":"tc", "name":"TechCrunch", "topic":"Business", "quality":83,
+    "url":"https://techcrunch.com/feed/", "domain":"techcrunch.com",
+    "rules":"https://techcrunch.com/rss-terms-of-use/",
+    "enabled":true, "kind":"Reporting", "strengths":["Business","Technology","AI"]
+  },
+  {
+    "id":"gdelt", "name":"Reuters via GDELT", "topic":"Economy", "quality":85,
+    "url":"https://api.gdeltproject.org/api/v2/doc/doc?query=inflation%20domainis%3Areuters.com&mode=artlist&format=rss&timespan=1d&maxrecords=15",
+    "domain":"reuters.com", "rules":"https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/",
+    "enabled":false, "kind":"Discovery", "strengths":["Economy"], "allowed":"metadata",
+    "verification":"proposed"
+  }
+]

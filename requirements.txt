@@ -1,5 +1,7 @@
-requests>=2.31
-feedparser>=6.0
-beautifulsoup4>=4.12
-pyinstaller>=6.0
-pywebview>=6.2
+pywebview==6.2.1
+pythonnet==3.1.0
+clr-loader==0.3.1
+proxy-tools==0.1.0
+bottle==0.13.4
+pyinstaller==6.20.0
+pyinstaller-hooks-contrib==2026.5
