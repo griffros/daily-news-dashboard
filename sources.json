@@ -1,0 +1,98 @@
+[
+  {
+    "name": "MIT Technology Review",
+    "category": "AI Models / Artificial Intelligence",
+    "url": "https://www.technologyreview.com/feed/",
+    "quality": 96
+  },
+  {
+    "name": "VentureBeat AI",
+    "category": "AI Models / Artificial Intelligence",
+    "url": "https://venturebeat.com/category/ai/feed/",
+    "quality": 88
+  },
+  {
+    "name": "TechCrunch AI",
+    "category": "AI Models / Artificial Intelligence",
+    "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "quality": 86
+  },
+  {
+    "name": "Federal News Network AI",
+    "category": "AI Models / Artificial Intelligence",
+    "url": "https://federalnewsnetwork.com/category/artificial-intelligence/feed/",
+    "quality": 78
+  },
+  {
+    "name": "Ars Technica",
+    "category": "Technology",
+    "url": "https://feeds.arstechnica.com/arstechnica/index",
+    "quality": 92
+  },
+  {
+    "name": "IEEE Spectrum",
+    "category": "Technology",
+    "url": "https://spectrum.ieee.org/feeds/feed.rss",
+    "quality": 90
+  },
+  {
+    "name": "The Verge",
+    "category": "Technology",
+    "url": "https://www.theverge.com/rss/index.xml",
+    "quality": 82
+  },
+  {
+    "name": "BBC Technology",
+    "category": "Technology",
+    "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "quality": 82
+  },
+  {
+    "name": "Federal Reserve",
+    "category": "Economics & Policy",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "quality": 95
+  },
+  {
+    "name": "FRED Blog",
+    "category": "Economics & Policy",
+    "url": "https://fredblog.stlouisfed.org/feed/",
+    "quality": 86
+  },
+  {
+    "name": "CEPR VoxEU",
+    "category": "Economics & Policy",
+    "url": "https://cepr.org/rss/vox-content",
+    "quality": 88
+  },
+  {
+    "name": "CNBC Economy",
+    "category": "Economics & Policy",
+    "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+    "quality": 78
+  },
+  {
+    "name": "Kiplinger",
+    "category": "Personal Finance / Wealth Building",
+    "url": "https://www.kiplinger.com/feeds/all",
+    "quality": 82
+  },
+  {
+    "name": "NerdWallet",
+    "category": "Personal Finance / Wealth Building",
+    "url": "https://www.nerdwallet.com/blog/feed/",
+    "quality": 78
+  },
+  {
+    "name": "CNBC Personal Finance",
+    "category": "Personal Finance / Wealth Building",
+    "url": "https://www.cnbc.com/id/19832390/device/rss/rss.html",
+    "quality": 80
+  },
+  {
+    "name": "CNBC Markets",
+    "category": "Personal Finance / Wealth Building",
+    "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+    "quality": 76
+  }
+]
